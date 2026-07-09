@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DSE 幾何神器：全等三角形互動探究與證明生成器</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+        .vertex-handle {
+            cursor: move;
+            transition: r 0.2s, fill 0.2s;
+        }
+        .vertex-handle:hover {
+            r: 10;
+        }
+        /* 簡單的煙花動畫 */
+        @keyframes ping-slow {
+            0% { transform: scale(1); opacity: 0.8; }
+            100% { transform: scale(1.5); opacity: 0; }
+        }
+        .overlap-success {
+            animation: ping-slow 1.5s infinite ease-out;
+        }
+    </style>
+</head>
+<body class="h-full flex flex-col overflow-hidden">
+
+    <header class="bg-slate-900 border-b border-slate-800 px-6 py-4 flex flex-wrap justify-between items-center gap-4 shrink-0">
+        <div class="flex items-center gap-3">
+            <div class="bg-gradient-to-tr from-indigo-500 to-violet-500 p-2.5 rounded-xl shadow-lg shadow-indigo-500/20">
+                <i class="fa-solid fa-triangle-exclamation text-white text-xl"></i>
+            </div>
+            <div>
+                <h1 class="text-lg font-bold text-white tracking-wide flex items-center gap-2">
+                    DSE 幾何探究：全等三角形
+                    <span class="text-xs bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 px-2 py-0.5 rounded-full font-medium">S1-S3 & DSE Core</span>
+                </h1>
+                <p class="text-xs text-slate-400">Tiawa 同工專屬幾何 EdTech 互動演示工具</p>
+            </div>
+        </div>
+        
+        <div class="flex items-center gap-3">
+            <!-- 語言切換 -->
+            <button id="btn-lang" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-2">
+                <i class="fa-solid fa-language text-indigo-400 text-base"></i>
+                <span id="lang-text">English</span>
+            </button>
+            <!-- 模式切換 tabs -->
+            <div class="bg-slate-950 p-1 rounded-xl border border-slate-800 flex">
+                <button id="tab-sandbox" class="px-4 py-1.5 rounded-lg text-sm font-medium transition duration-200 bg-indigo-600 text-white shadow-md shadow-indigo-600/10 flex items-center gap-2">
+                    <i class="fa-solid fa-shapes"></i>
+                    <span data-zh="探究沙盒" data-en="Sandbox">探究沙盒</span>
+                </button>
+                <button id="tab-quiz" class="px-4 py-1.5 rounded-lg text-sm font-medium transition duration-200 text-slate-400 hover:text-white flex items-center gap-2">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                    <span data-zh="DSE 挑戰" data-en="DSE Quiz">DSE 挑戰</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 flex flex-col md:flex-row overflow-hidden">
+        
+        <!-- 左側面板 (控制、證明生成、Quiz挑戰) -->
+        <aside class="w-full md:w-[400px] bg-slate-900/50 border-r border-slate-800 flex flex-col overflow-y-auto custom-scrollbar shrink-0">
+            
+            <!-- 沙盒模式控制台 -->
+            <div id="panel-sandbox" class="p-6 space-y-6">
+                <!-- 幾何條件選擇 -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3" data-zh="全等路徑條件" data-en="Congruency Conditions">
+                        全等路徑條件
+                    </label>
+                    <div class="grid grid-cols-5 gap-1.5">
+                        <button onclick="setCondition('SSS')" class="cond-btn py-2 text-xs font-bold rounded-lg border text-center transition duration-200 bg-indigo-600/20 border-indigo-500 text-indigo-400" title="Side-Side-Side">SSS</button>
+                        <button onclick="setCondition('SAS')" class="cond-btn py-2 text-xs font-bold rounded-lg border text-center transition duration-200 bg-slate-850 border-slate-800 text-slate-400 hover:text-white" title="Side-Angle-Side">SAS</button>
+                        <button onclick="setCondition('ASA')" class="cond-btn py-2 text-xs font-bold rounded-lg border text-center transition duration-200 bg-slate-850 border-slate-800 text-slate-400 hover:text-white" title="Angle-Side-Angle">ASA</button>
+                        <button onclick="setCondition('AAS')" class="cond-btn py-2 text-xs font-bold rounded-lg border text-center transition duration-200 bg-slate-850 border-slate-800 text-slate-400 hover:text-white" title="Angle-Angle-Side">AAS</button>
+                        <button onclick="setCondition('RHS')" class="cond-btn py-2 text-xs font-bold rounded-lg border text-center transition duration-200 bg-slate-850 border-slate-800 text-slate-400 hover:text-white" title="Right angle-Hypotenuse-Side">RHS</button>
+                    </div>
+                </div>
+
+                <!-- 輔助顯示開關 -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+                    <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1" data-zh="視圖控制" data-en="View Options">視圖控制</h3>
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm text-slate-300" data-zh="顯示邊長數值" data-en="Show Side Lengths">顯示邊長數值</span>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="toggle-lengths" class="sr-only peer" checked>
+                            <div class="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-500"></div>
+                        </label>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm text-slate-300" data-zh="顯示內角度數" data-en="Show Angles">顯示內角度數</span>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="toggle-angles" class="sr-only peer" checked>
+                            <div class="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-500"></div>
+                        </label>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm text-slate-300" data-zh="顯示對應等量標記" data-en="Show Congruent Marks">顯示對應等量標記</span>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="toggle-marks" class="sr-only peer" checked>
+                            <div class="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-500"></div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 幾何變換滑桿 (重疊挑戰) -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-4">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider" data-zh="△DEF 幾何重疊變換挑戰" data-en="△DEF Isometry Challenge">△DEF 幾何重疊變換挑戰</h3>
+                        <button onclick="resetTransformation()" class="text-indigo-400 hover:text-indigo-300 text-xs font-semibold flex items-center gap-1">
+                            <i class="fa-solid fa-rotate-left"></i> <span data-zh="重設" data-en="Reset">重設</span>
+                        </button>
+                    </div>
+                    <p class="text-xs text-slate-400 leading-relaxed" data-zh="拖曳下方滑桿，嘗試將綠色 △DEF 移動並精確重疊至藍色 △ABC 上！" data-en="Drag sliders to transform and perfectly superimpose the green △DEF onto the blue △ABC!">
+                        拖曳下方滑桿，嘗試將綠色 △DEF 移動並精確重疊至藍色 △ABC 上！
+                    </p>
+                    
+                    <!-- 平移 X -->
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-400" data-zh="水平平移 (X)" data-en="Translate X">水平平移 (X)</span>
+                            <span class="text-indigo-400 font-mono" id="val-tx">0px</span>
+                        </div>
+                        <input type="range" id="slide-tx" min="-200" max="200" value="100" class="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500">
+                    </div>
+                    
+                    <!-- 平移 Y -->
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-400" data-zh="垂直平移 (Y)" data-en="Translate Y">垂直平移 (Y)</span>
+                            <span class="text-indigo-400 font-mono" id="val-ty">0px</span>
+                        </div>
+                        <input type="range" id="slide-ty" min="-200" max="200" value="-80" class="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500">
+                    </div>
+
+                    <!-- 旋轉 Angle -->
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-400" data-zh="旋轉角度 (θ)" data-en="Rotation (θ)">旋轉角度 (θ)</span>
+                            <span class="text-indigo-400 font-mono" id="val-rot">45°</span>
+                        </div>
+                        <input type="range" id="slide-rot" min="0" max="360" value="120" class="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500">
+                    </div>
+
+                    <!-- 軸對稱 Flip -->
+                    <div class="flex items-center justify-between pt-2 border-t border-slate-800/60">
+                        <span class="text-xs text-slate-400" data-zh="水平鏡像 (Reflection)" data-en="Horizontal Reflection">水平鏡像 (Reflection)</span>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="toggle-flip" class="sr-only peer">
+                            <div class="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-500"></div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- DSE 兩欄證明動態生成器 -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider" data-zh="DSE 考評標準雙欄證明" data-en="DSE 2-Column Formal Proof">DSE 考評標準雙欄證明</h3>
+                        <button onclick="copyProof()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] px-2.5 py-1 rounded-md font-semibold flex items-center gap-1 transition">
+                            <i class="fa-regular fa-copy"></i> <span data-zh="複製證明" data-en="Copy Proof">複製證明</span>
+                        </button>
+                    </div>
+                    <div class="bg-slate-950 rounded-lg border border-slate-800 overflow-hidden text-xs">
+                        <table class="w-full text-left border-collapse" id="proof-table">
+                            <thead>
+                                <tr class="bg-slate-900 border-b border-slate-800">
+                                    <th class="p-2.5 font-semibold text-slate-400 border-r border-slate-800" data-zh="幾何陳述 (Statement)" data-en="Statement">幾何陳述 (Statement)</th>
+                                    <th class="p-2.5 font-semibold text-slate-400" data-zh="幾何理由 (Reason)" data-en="Reason">幾何理由 (Reason)</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800 font-mono text-slate-300" id="proof-body">
+                                <!-- 動態注入 -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="text-[10px] text-slate-500 italic leading-relaxed" data-zh="*註：在 DSE 評分標準中，寫出正確的『全等路徑理由』可穩拿 1分 幾何理由分 (Reasoning Mark)。" data-en="*Note: Writing the correct congruency reason guarantees 1 Reasoning Mark in HKDSE.">*註：在 DSE 評分標準中，寫出正確的『全等路徑理由』可穩拿 1分 幾何理由分 (Reasoning Mark)。</p>
+                </div>
+            </div>
+
+            <!-- 測驗模式控制台 -->
+            <div id="panel-quiz" class="p-6 space-y-6 hidden">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-sm font-bold text-white tracking-wide" data-zh="DSE 幾何概念臨床診斷" data-en="DSE Diagnostic Challenge">DSE 幾何概念臨床診斷</h2>
+                    <span class="text-xs bg-slate-800 px-2 py-1 rounded-md text-indigo-400 font-mono" id="quiz-score">Score: 0 / 0</span>
+                </div>
+                
+                <!-- 題目描述卡片 -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs font-semibold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-2 py-0.5 rounded" id="quiz-question-no">Question 1</span>
+                        <span class="text-xs text-slate-400" id="quiz-level" data-zh="難度：中一至中三" data-en="Level: Junior Sec">難度：中一至中三</span>
+                    </div>
+                    <p class="text-sm text-slate-200 leading-relaxed" id="quiz-question-text">
+                        根據圖中給出的等量標記，這兩個三角形是否全等？如果是，基於哪一個幾何路徑？
+                    </p>
+                </div>
+
+                <!-- 答題選項 -->
+                <div class="space-y-2" id="quiz-options">
+                    <!-- 動態注入選項 -->
+                </div>
+
+                <!-- 回饋訊息框 -->
+                <div id="quiz-feedback" class="hidden rounded-xl p-4 border text-xs leading-relaxed">
+                    <!-- 動態注入回饋 -->
+                </div>
+
+                <!-- 下一題按鈕 -->
+                <button id="btn-next-question" onclick="nextQuestion()" class="w-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-semibold py-2.5 rounded-xl transition flex justify-center items-center gap-2">
+                    <span data-zh="下一題" data-en="Next Question">下一題</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+
+        </aside>
+
+        <section class="flex-1 bg-slate-950 relative flex flex-col justify-center items-center min-h-[400px]">
+            <!-- 畫布浮動指示牌 -->
+            <div class="absolute top-4 left-4 z-10 flex gap-2">
+                <span class="text-[11px] bg-slate-900/80 backdrop-blur border border-slate-800 text-blue-400 px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 shadow-lg">
+                    <span class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span>
+                    <span data-zh="可拖動頂點 △ABC" data-en="Draggable △ABC">可拖動頂點 △ABC</span>
+                </span>
+                <span class="text-[11px] bg-slate-900/80 backdrop-blur border border-slate-800 text-emerald-400 px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 shadow-lg">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span data-zh="變換對照 △DEF" data-en="Transformed △DEF">變換對照 △DEF</span>
+                </span>
+            </div>
+
+            <!-- 浮動成功重疊告示板 -->
+            <div id="overlap-badge" class="absolute top-4 right-4 z-10 hidden">
+                <div class="bg-emerald-500/20 backdrop-blur border border-emerald-500 text-emerald-300 text-xs px-4 py-2 rounded-xl font-bold flex items-center gap-2 shadow-lg shadow-emerald-500/10">
+                    <i class="fa-solid fa-circle-check text-sm animate-bounce"></i>
+                    <span data-zh="完美重合！這證明了全等圖形的等距（Isometry）性質！" data-en="Perfect Match! Proves the Isometry of Congruent Shapes!">完美重合！這證明了全等圖形的等距（Isometry）性質！</span>
+                </div>
+            </div>
+
+            <!-- SVG 幾何主畫布 -->
+            <svg id="geo-canvas" class="w-full h-full select-none" viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg">
+                <!-- 坐標網格背景 -->
+                <defs>
+                    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                        <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="1" />
+                    </pattern>
+                </defs>
+                <rect width="100%" height="100%" fill="url(#grid)" opacity="0.4" />
+
+                <!-- 輔助指示虛線：表示頂點之間的對應關係 -->
+                <g id="correspondence-lines" opacity="0.3"></g>
+
+                <!-- △ABC (藍色，主控三角形) -->
+                <g id="group-abc">
+                    <polygon id="poly-abc" class="fill-blue-500/10 stroke-blue-500" stroke-width="3" stroke-linejoin="round" />
+                    
+                    <!-- 邊標記與邊長 -->
+                    <g id="marks-abc-sides"></g>
+                    <g id="labels-abc-sides" class="text-xs font-mono fill-blue-300"></g>
+
+                    <!-- 內角標記與度數 -->
+                    <g id="marks-abc-angles"></g>
+                    <g id="labels-abc-angles" class="text-xs fill-blue-400 font-semibold"></g>
+
+                    <!-- 頂點與標籤 -->
+                    <g id="handles-abc">
+                        <!-- 動態生成頂點 -->
+                    </g>
+                </g>
+
+                <!-- △DEF (綠色/橘色，變換對照三角形) -->
+                <g id="group-def">
+                    <polygon id="poly-def" class="fill-emerald-500/10 stroke-emerald-500" stroke-width="3" stroke-linejoin="round" />
+                    
+                    <!-- 邊標記與邊長 -->
+                    <g id="marks-def-sides"></g>
+                    <g id="labels-def-sides" class="text-xs font-mono fill-emerald-300"></g>
+
+                    <!-- 內角標記與度數 -->
+                    <g id="marks-def-angles"></g>
+                    <g id="labels-def-angles" class="text-xs fill-emerald-400 font-semibold"></g>
+
+                    <!-- 頂點標籤 (非拖動手柄) -->
+                    <g id="labels-def"></g>
+                </g>
+            </svg>
+        </section>
+    </main>
+
+    <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 border border-slate-800 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 max-w-sm pointer-events-none">
+        <div class="bg-indigo-600/20 p-2 rounded-lg text-indigo-400">
+            <i class="fa-solid fa-circle-info text-base"></i>
+        </div>
+        <div class="text-xs" id="toast-text">
+            Toast message goes here.
+        </div>
+    </div>
+
+    <script>
+        // 語系包
+        const LANGS = {
+            zh: {
+                title: "DSE 幾何探究：全等三角形",
+                given: "已知",
+                proven: "已證",
+                common_side: "公共邊",
+                common_angle: "公共角",
+                rt_angle: "直角",
+                hypotenuse: "斜邊",
+                proof_congruent: "全等三角形",
+                by: "全等路徑：",
+                success_copy: "已複製幾何證明至剪貼簿！可以在 DSE 答卷、教案或工作紙上直接使用。",
+                success_match: "恭喜！成功完成重疊挑戰！這證明了全等圖形在幾何變換下的剛性不變性（Rigidity & Isometry）。",
+                quiz_correct: "🎉 答對了！你的考評幾何概念非常紮實！",
+                quiz_wrong: "❌ 答錯了，請留意標記的位置與全等條件的嚴格要求。觀看下方的 DSE 考評解析："
+            },
+            en: {
+                title: "DSE Geometry: Congruent Triangles",
+                given: "Given",
+                proven: "Proven",
+                common_side: "Common Side",
+                common_angle: "Common Angle",
+                rt_angle: "Right Angle",
+                hypotenuse: "Hypotenuse",
+                proof_congruent: "Congruent Triangles",
+                by: "By ",
+                success_copy: "Formal proof copied to clipboard! Ready to use in exam keys, lesson plans, or worksheets.",
+                success_match: "Congratulations! Perfect match achieved! This demonstrates the Isometry properties of congruent figures.",
+                quiz_correct: "🎉 Correct! Excellent geometrical intuition!",
+                quiz_wrong: "❌ Incorrect. Pay close attention to the position of marks. Review the DSE Examiner Note below:"
+            }
+        };
+
+        let currentLang = 'zh';
+
+        // 幾何狀態變量
+        const state = {
+            mode: 'sandbox', // sandbox | quiz
+            condition: 'SSS', // SSS | SAS | ASA | AAS | RHS
+            // △ABC 原始頂點坐標 (相對於畫布)
+            abc: [
+                { id: 'A', x: 200, y: 150 },
+                { id: 'B', x: 120, y: 350 },
+                { id: 'C', x: 320, y: 380 }
+            ],
+            // △DEF 相對於 △ABC 的變換參數
+            transformation: {
+                tx: 100,
+                ty: -80,
+                rotation: 120,
+                flip: false
+            },
+            // 視圖開關
+            showLengths: true,
+            showAngles: true,
+            showMarks: true,
+            // 拖曳狀態
+            draggedVertex: null,
+            dragOffset: { x: 0, y: 0 }
+        };
+
+        function getDistance(p1, p2) {
+            return Math.hypot(p2.x - p1.x, p2.y - p1.y);
+        }
+
+        function getAngle(p1, vertex, p2) {
+            const d1x = p1.x - vertex.x;
+            const d1y = p1.y - vertex.y;
+            const d2x = p2.x - vertex.x;
+            const d2y = p2.y - vertex.y;
+            const angle = Math.abs(Math.atan2(d1y, d1x) - Math.atan2(d2y, d2x));
+            const deg = (angle * 180) / Math.PI;
+            return deg > 180 ? 360 - deg : deg;
+        }
+
+        // 取得三角形三個頂點的外法向量或中心點，用於文字排版避免重合
+        function getTriangleCenter(pts) {
+            return {
+                x: (pts[0].x + pts[1].x + pts[2].x) / 3,
+                y: (pts[0].y + pts[1].y + pts[2].y) / 3
+            };
+        }
+
+        function computeDEF() {
+            const center = getTriangleCenter(state.abc);
+            const rad = (state.transformation.rotation * Math.PI) / 180;
+            const cos = Math.cos(rad);
+            const sin = Math.sin(rad);
+
+            return state.abc.map((pt, index) => {
+                // 1. 先將 ABC 頂點相對於中心歸零
+                let lx = pt.x - center.x;
+                let ly = pt.y - center.y;
+
+                // 2. 應用水平鏡像
+                if (state.transformation.flip) {
+                    lx = -lx;
+                }
+
+                // 3. 應用旋轉變換
+                const rx = lx * cos - ly * sin;
+                const ry = lx * sin + ly * cos;
+
+                // 4. 加上目標中心點平移
+                const finalX = center.x + rx + state.transformation.tx;
+                const finalY = center.y + ry + state.transformation.ty;
+
+                // 獲取對應頂點標籤 (A -> D, B -> E, C -> F)
+                const label = ['D', 'E', 'F'][index];
+                return { id: label, x: finalX, y: finalY };
+            });
+        }
+
+        const svg = document.getElementById('geo-canvas');
+
+        function updateGraphics() {
+            const defPts = computeDEF();
+            
+            // 繪製多邊形
+            drawTriangle('poly-abc', state.abc);
+            drawTriangle('poly-def', defPts);
+
+            // 更新頂點手柄與文字標籤
+            renderHandlesAndLabels(state.abc, defPts);
+
+            // 繪製邊長與角度標記
+            renderSideSpecs(state.abc, defPts);
+            renderAngleSpecs(state.abc, defPts);
+
+            // 檢測是否重疊
+            checkOverlap(defPts);
+
+            // 更新 DSE 證明表格
+            generateDSEProof();
+        }
+
+        function drawTriangle(id, pts) {
+            const poly = document.getElementById(id);
+            poly.setAttribute('points', pts.map(p => `${p.x},${p.y}`).join(' '));
+        }
+
+        function renderHandlesAndLabels(abc, def) {
+            const handlesG = document.getElementById('handles-abc');
+            const labelsG = document.getElementById('labels-def');
+            handlesG.innerHTML = '';
+            labelsG.innerHTML = '';
+
+            const centerABC = getTriangleCenter(abc);
+            const centerDEF = getTriangleCenter(def);
+
+            // 繪製 ABC 的頂點 (具有可拖曳的手柄)
+            abc.forEach((pt, idx) => {
+                const vecX = pt.x - centerABC.x;
+                const vecY = pt.y - centerABC.y;
+                const len = Math.hypot(vecX, vecY);
+                const labelDist = 20;
+                const labelX = pt.x + (vecX / len) * labelDist;
+                const labelY = pt.y + (vecY / len) * labelDist + 4;
+
+                // 拖動觸碰圓
+                if (state.mode === 'sandbox') {
+                    const handle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                    handle.setAttribute('cx', pt.x);
+                    handle.setAttribute('cy', pt.y);
+                    handle.setAttribute('r', '8');
+                    handle.setAttribute('class', 'vertex-handle fill-blue-500 stroke-slate-900 stroke-2');
+                    handle.setAttribute('data-id', pt.id);
+                    handle.addEventListener('mousedown', startDrag);
+                    handle.addEventListener('touchstart', startDrag, { passive: false });
+                    handlesG.appendChild(handle);
+                }
+
+                // 頂點字母
+                const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                text.setAttribute('x', labelX);
+                text.setAttribute('y', labelY);
+                text.setAttribute('text-anchor', 'middle');
+                text.setAttribute('class', 'text-sm font-bold fill-blue-400');
+                text.textContent = pt.id;
+                handlesG.appendChild(text);
+            });
+
+            // 繪製 DEF 頂點標籤
+            def.forEach((pt, idx) => {
+                const vecX = pt.x - centerDEF.x;
+                const vecY = pt.y - centerDEF.y;
+                const len = Math.hypot(vecX, vecY);
+                const labelDist = 20;
+                const labelX = pt.x + (vecX / len) * labelDist;
+                const labelY = pt.y + (vecY / len) * labelDist + 4;
+
+                const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                text.setAttribute('x', labelX);
+                text.setAttribute('y', labelY);
+                text.setAttribute('text-anchor', 'middle');
+                text.setAttribute('class', 'text-sm font-bold fill-emerald-400');
+                text.textContent = pt.id;
+                labelsG.appendChild(text);
+            });
+        }
+
+        function renderSideSpecs(abc, def) {
+            const labelsABC = document.getElementById('labels-abc-sides');
+            const labelsDEF = document.getElementById('labels-def-sides');
+            const marksABC = document.getElementById('marks-abc-sides');
+            const marksDEF = document.getElementById('marks-def-sides');
+
+            labelsABC.innerHTML = '';
+            labelsDEF.innerHTML = '';
+            marksABC.innerHTML = '';
+            marksDEF.innerHTML = '';
+
+            const sideConfigs = [
+                { idx1: 0, idx2: 1, labelABC: 'AB', labelDEF: 'DE', condName: 'S1', color: '#eab308' }, // SSS/SAS/ASA 標記1
+                { idx1: 1, idx2: 2, labelABC: 'BC', labelDEF: 'EF', condName: 'S2', color: '#06b6d4' }, // 標記2
+                { idx1: 2, idx2: 0, labelABC: 'CA', labelDEF: 'FD', condName: 'S3', color: '#ec4899' }  // 標記3
+            ];
+
+            sideConfigs.forEach((cfg) => {
+                const p1_abc = abc[cfg.idx1];
+                const p2_abc = abc[cfg.idx2];
+                const p1_def = def[cfg.idx1];
+                const p2_def = def[cfg.idx2];
+
+                const lenABC = getDistance(p1_abc, p2_abc);
+                const lenDEF = getDistance(p1_def, p2_def);
+
+                // 1. 繪製邊長文字
+                if (state.showLengths) {
+                    drawSideText(labelsABC, p1_abc, p2_abc, `${(lenABC / 10).toFixed(1)}cm`);
+                    drawSideText(labelsDEF, p1_def, p2_def, `${(lenDEF / 10).toFixed(1)}cm`);
+                }
+
+                // 2. 根據目前全等條件，繪製等量邊標記 ticks
+                if (state.showMarks) {
+                    let ticksCount = 0;
+                    if (state.condition === 'SSS') {
+                        ticksCount = cfg.condName === 'S1' ? 1 : cfg.condName === 'S2' ? 2 : 3;
+                    } else if (state.condition === 'SAS') {
+                        if (cfg.condName === 'S1') ticksCount = 1;
+                        if (cfg.condName === 'S2') ticksCount = 2;
+                    } else if (state.condition === 'ASA') {
+                        if (cfg.condName === 'S2') ticksCount = 1; // 夾邊 BC = EF
+                    } else if (state.condition === 'AAS') {
+                        if (cfg.condName === 'S1') ticksCount = 1; // 非夾邊
+                    } else if (state.condition === 'RHS') {
+                        if (cfg.condName === 'S1') ticksCount = 1; // 任意直角邊
+                        if (cfg.condName === 'S3') ticksCount = 2; // 斜邊
+                    }
+
+                    if (ticksCount > 0) {
+                        drawSideTicks(marksABC, p1_abc, p2_abc, ticksCount, cfg.color);
+                        drawSideTicks(marksDEF, p1_def, p2_def, ticksCount, cfg.color);
+                    }
+                }
+            });
+        }
+
+        function drawSideText(container, p1, p2, textVal) {
+            const midX = (p1.x + p2.x) / 2;
+            const midY = (p1.y + p2.y) / 2;
+
+            // 邊的外法線方向
+            const dx = p2.x - p1.x;
+            const dy = p2.y - p1.y;
+            const len = Math.hypot(dx, dy);
+            const nx = -dy / len;
+            const ny = dx / len;
+
+            const offset = 15;
+            const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            text.setAttribute('x', midX + nx * offset);
+            text.setAttribute('y', midY + ny * offset + 4);
+            text.setAttribute('text-anchor', 'middle');
+            text.setAttribute('class', 'text-[10px] font-mono fill-slate-400');
+            text.textContent = textVal;
+            container.appendChild(text);
+        }
+
+        function drawSideTicks(container, p1, p2, count, color) {
+            const midX = (p1.x + p2.x) / 2;
+            const midY = (p1.y + p2.y) / 2;
+
+            const dx = p2.x - p1.x;
+            const dy = p2.y - p1.y;
+            const len = Math.hypot(dx, dy);
+            
+            // 邊的方向向量與法向量
+            const tx = dx / len;
+            const ty = dy / len;
+            const nx = -dy / len;
+            const ny = dx / len;
+
+            const tickLen = 8;
+            const tickSpacing = 4;
+
+            for (let i = 0; i < count; i++) {
+                const shift = (i - (count - 1) / 2) * tickSpacing;
+                const cx = midX + tx * shift;
+                const cy = midY + ty * shift;
+
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', cx - nx * tickLen / 2);
+                line.setAttribute('y1', cy - ny * tickLen / 2);
+                line.setAttribute('x2', cx + nx * tickLen / 2);
+                line.setAttribute('y2', cy + ny * tickLen / 2);
+                line.setAttribute('stroke', color);
+                line.setAttribute('stroke-width', '2');
+                container.appendChild(line);
+            }
+        }
+
+        function renderAngleSpecs(abc, def) {
+            const labelsABC = document.getElementById('labels-abc-angles');
+            const labelsDEF = document.getElementById('labels-def-angles');
+            const marksABC = document.getElementById('marks-abc-angles');
+            const marksDEF = document.getElementById('marks-def-angles');
+
+            labelsABC.innerHTML = '';
+            labelsDEF.innerHTML = '';
+            marksABC.innerHTML = '';
+            marksDEF.innerHTML = '';
+
+            const angleConfigs = [
+                { idxV: 1, idx1: 0, idx2: 2, labelABC: 'ABC', labelDEF: 'DEF', condName: 'A1', color: '#a855f7' }, // ∠B / ∠E
+                { idxV: 2, idx1: 1, idx2: 0, labelABC: 'BCA', labelDEF: 'EFD', condName: 'A2', color: '#10b981' }, // ∠C / ∠F
+                { idxV: 0, idx1: 2, idx2: 1, labelABC: 'CAB', labelDEF: 'FDE', condName: 'A3', color: '#f97316' }  // ∠A / ∠D
+            ];
+
+            angleConfigs.forEach((cfg) => {
+                const v_abc = abc[cfg.idxV];
+                const p1_abc = abc[cfg.idx1];
+                const p2_abc = abc[cfg.idx2];
+
+                const v_def = def[cfg.idxV];
+                const p1_def = def[cfg.idx1];
+                const p2_def = def[cfg.idx2];
+
+                const degABC = getAngle(p1_abc, v_abc, p2_abc);
+                const degDEF = getAngle(p1_def, v_def, p2_def);
+
+                // 1. 繪製角度標記文字
+                if (state.showAngles) {
+                    drawAngleText(labelsABC, v_abc, p1_abc, p2_abc, `${Math.round(degABC)}°`);
+                    drawAngleText(labelsDEF, v_def, p1_def, p2_def, `${Math.round(degDEF)}°`);
+                }
+
+                // 2. 根據目前全等條件，繪製等量角標記與直角(R)標記
+                if (state.showMarks) {
+                    let isMarked = false;
+                    let isRightAngle = false;
+
+                    if (state.condition === 'SAS' && cfg.condName === 'A1') isMarked = true; // 夾角 ∠B = ∠E
+                    if (state.condition === 'ASA' && (cfg.condName === 'A1' || cfg.condName === 'A2')) isMarked = true; // 夾邊兩端角
+                    if (state.condition === 'AAS' && (cfg.condName === 'A1' || cfg.condName === 'A2')) isMarked = true; // 兩角
+                    if (state.condition === 'RHS') {
+                        if (cfg.condName === 'A2') {
+                            // 設定為直角
+                            isRightAngle = true;
+                        }
+                    }
+
+                    if (isRightAngle) {
+                        drawRightAngleMark(marksABC, v_abc, p1_abc, p2_abc, cfg.color);
+                        drawRightAngleMark(marksDEF, v_def, p1_def, p2_def, cfg.color);
+                    } else if (isMarked) {
+                        drawAngleArc(marksABC, v_abc, p1_abc, p2_abc, cfg.color, false);
+                        drawAngleArc(marksDEF, v_def, p1_def, p2_def, cfg.color, false);
+                    }
+                }
+            });
+        }
+
+        function drawAngleText(container, v, p1, p2, textVal) {
+            // 計算角平分線方向
+            const a1 = Math.atan2(p1.y - v.y, p1.x - v.x);
+            const a2 = Math.atan2(p2.y - v.y, p2.x - v.x);
+            let bisector = (a1 + a2) / 2;
+            
+            // 修正大於 180 度的角平分線方向
+            if (Math.abs(a1 - a2) > Math.PI) {
+                bisector += Math.PI;
+            }
+
+            const dist = 32;
+            const tx = v.x + Math.cos(bisector) * dist;
+            const ty = v.y + Math.sin(bisector) * dist + 4;
+
+            const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            text.setAttribute('x', tx);
+            text.setAttribute('y', ty);
+            text.setAttribute('text-anchor', 'middle');
+            text.setAttribute('class', 'text-[9px] font-semibold fill-slate-400');
+            text.textContent = textVal;
+            container.appendChild(text);
+        }
+
+        function drawAngleArc(container, v, p1, p2, color, isDouble) {
+            const a1 = Math.atan2(p1.y - v.y, p1.x - v.x);
+            const a2 = Math.atan2(p2.y - v.y, p2.x - v.x);
+            
+            let startAngle = Math.min(a1, a2);
+            let endAngle = Math.max(a1, a2);
+            if (endAngle - startAngle > Math.PI) {
+                startAngle += 2 * Math.PI;
+                const temp = startAngle;
+                startAngle = endAngle;
+                endAngle = temp;
+            }
+
+            const r = 20;
+            const sx = v.x + Math.cos(startAngle) * r;
+            const sy = v.y + Math.sin(startAngle) * r;
+            const ex = v.x + Math.cos(endAngle) * r;
+            const ey = v.y + Math.sin(endAngle) * r;
+
+            const largeArcFlag = 0;
+            const sweepFlag = 1;
+
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            path.setAttribute('d', `M ${sx} ${sy} A ${r} ${r} 0 0 ${sweepFlag} ${ex} ${ey}`);
+            path.setAttribute('fill', 'none');
+            path.setAttribute('stroke', color);
+            path.setAttribute('stroke-width', '2');
+            container.appendChild(path);
+        }
+
+        function drawRightAngleMark(container, v, p1, p2, color) {
+            // 繪製直角小方塊
+            const a1 = Math.atan2(p1.y - v.y, p1.x - v.x);
+            const a2 = Math.atan2(p2.y - v.y, p2.x - v.x);
+            
+            const r = 15;
+            const x1 = v.x + Math.cos(a1) * r;
+            const y1 = v.y + Math.sin(a1) * r;
+            const x2 = v.x + Math.cos(a2) * r;
+            const y2 = v.y + Math.sin(a2) * r;
+
+            const cx = x1 + Math.cos(a2) * r;
+            const cy = y1 + Math.sin(a2) * r;
+
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            path.setAttribute('d', `M ${x1} ${y1} L ${cx} ${cy} L ${x2} ${y2}`);
+            path.setAttribute('fill', 'none');
+            path.setAttribute('stroke', color);
+            path.setAttribute('stroke-width', '2');
+            container.appendChild(path);
+        }
+
+        function checkOverlap(defPts) {
+            let matches = 0;
+            const tolerance = 15; // 像素容差度
+
+            // 檢查三個對應頂點是否非常接近
+            state.abc.forEach((pt, idx) => {
+                const dist = getDistance(pt, defPts[idx]);
+                if (dist < tolerance) {
+                    matches++;
+                }
+            });
+
+            const badge = document.getElementById('overlap-badge');
+            const polyDef = document.getElementById('poly-def');
+
+            if (matches === 3) {
+                badge.classList.remove('hidden');
+                polyDef.classList.remove('fill-emerald-500/10', 'stroke-emerald-500');
+                polyDef.classList.add('fill-emerald-500/35', 'stroke-yellow-400', 'overlap-success');
+            } else {
+                badge.classList.add('hidden');
+                polyDef.classList.remove('fill-emerald-500/35', 'stroke-yellow-400', 'overlap-success');
+                polyDef.classList.add('fill-emerald-500/10', 'stroke-emerald-500');
+            }
+        }
+
+        function generateDSEProof() {
+            const body = document.getElementById('proof-body');
+            body.innerHTML = '';
+
+            const isZh = currentLang === 'zh';
+            const langPack = LANGS[currentLang];
+
+            // 1. 開頭引言
+            const headerRow = document.createElement('tr');
+            headerRow.innerHTML = `
+                <td class="p-2.5 font-bold text-slate-400" colspan="2">
+                    ${isZh ? '在 △ABC 和 △DEF 中：' : 'In △ABC and △DEF:'}
+                </td>
+            `;
+            body.appendChild(headerRow);
+
+            let steps = [];
+
+            // 根據全等條件，生成 DSE 的核心考點步驟
+            if (state.condition === 'SSS') {
+                steps = [
+                    { st: 'AB = DE', re: langPack.given },
+                    { st: 'BC = EF', re: langPack.given },
+                    { st: 'CA = FD', re: langPack.given }
+                ];
+            } else if (state.condition === 'SAS') {
+                steps = [
+                    { st: 'AB = DE', re: langPack.given },
+                    { st: '∠ABC = ∠DEF', re: langPack.given },
+                    { st: 'BC = EF', re: langPack.given }
+                ];
+            } else if (state.condition === 'ASA') {
+                steps = [
+                    { st: '∠ABC = ∠DEF', re: langPack.given },
+                    { st: 'BC = EF', re: langPack.given },
+                    { st: '∠BCA = ∠EFD', re: langPack.given }
+                ];
+            } else if (state.condition === 'AAS') {
+                steps = [
+                    { st: '∠ABC = ∠DEF', re: langPack.given },
+                    { st: '∠BCA = ∠EFD', re: langPack.given },
+                    { st: 'AB = DE', re: langPack.given }
+                ];
+            } else if (state.condition === 'RHS') {
+                steps = [
+                    { st: '∠BCA = ∠EFD = 90°', re: langPack.rt_angle },
+                    { st: 'AB = DE', re: langPack.hypotenuse },
+                    { st: 'BC = EF', re: langPack.given }
+                ];
+            }
+
+            // 渲染步驟
+            steps.forEach(step => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="p-2.5 border-r border-slate-800">${step.st}</td>
+                    <td class="p-2.5 text-slate-400">${step.re}</td>
+                `;
+                body.appendChild(row);
+            });
+
+            // 2. 結論 (全等及理由)
+            const conclRow = document.createElement('tr');
+            conclRow.innerHTML = `
+                <td class="p-2.5 font-bold text-indigo-400 border-r border-slate-800">
+                    ∴ △ABC ≅ △DEF
+                </td>
+                <td class="p-2.5 text-indigo-400 font-bold">
+                    ${state.condition}
+                </td>
+            `;
+            body.appendChild(conclRow);
+        }
+
+        // 複製證明文本
+        function copyProof() {
+            const isZh = currentLang === 'zh';
+            const table = document.getElementById('proof-table');
+            let text = '';
+            
+            if (isZh) {
+                text += `在 △ABC 和 △DEF 中：\n`;
+                if (state.condition === 'SSS') {
+                    text += `AB = DE (已知)\nBC = EF (已知)\nCA = FD (已知)\n`;
+                } else if (state.condition === 'SAS') {
+                    text += `AB = DE (已知)\n∠ABC = ∠DEF (已知)\nBC = EF (已知)\n`;
+                } else if (state.condition === 'ASA') {
+                    text += `∠ABC = ∠DEF (已知)\nBC = EF (已知)\n∠BCA = ∠EFD (已知)\n`;
+                } else if (state.condition === 'AAS') {
+                    text += `∠ABC = ∠DEF (已知)\n∠BCA = ∠EFD (已知)\nAB = DE (已知)\n`;
+                } else if (state.condition === 'RHS') {
+                    text += `∠BCA = ∠EFD = 90° (直角)\nAB = DE (斜邊)\nBC = EF (已知)\n`;
+                }
+                text += `∴ △ABC ≅ △DEF (${state.condition})`;
+            } else {
+                text += `In △ABC and △DEF:\n`;
+                if (state.condition === 'SSS') {
+                    text += `AB = DE (Given)\nBC = EF (Given)\nCA = FD (Given)\n`;
+                } else if (state.condition === 'SAS') {
+                    text += `AB = DE (Given)\n∠ABC = ∠DEF (Given)\nBC = EF (Given)\n`;
+                } else if (state.condition === 'ASA') {
+                    text += `∠ABC = ∠DEF (Given)\nBC = EF (Given)\n∠BCA = ∠EFD (Given)\n`;
+                } else if (state.condition === 'AAS') {
+                    text += `∠ABC = ∠DEF (Given)\n∠BCA = ∠EFD (Given)\nAB = DE (Given)\n`;
+                } else if (state.condition === 'RHS') {
+                    text += `∠BCA = ∠EFD = 90° (Right Angle)\nAB = DE (Hypotenuse)\nBC = EF (Given)\n`;
+                }
+                text += `∴ △ABC ≅ △DEF (${state.condition})`;
+            }
+
+            // 使用 document.execCommand 作為備用複製 (避免 iframe 權限限制)
+            const tempInput = document.createElement('textarea');
+            tempInput.value = text;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+
+            showToast(LANGS[currentLang].success_copy);
+        }
+
+        function startDrag(e) {
+            e.preventDefault();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+            const target = e.target;
+            const id = target.getAttribute('data-id');
+            state.draggedVertex = state.abc.find(p => p.id === id);
+
+            // 獲取 SVG 的縮放係數
+            const rect = svg.getBoundingClientRect();
+            const svgX = ((clientX - rect.left) / rect.width) * 800;
+            const svgY = ((clientY - rect.top) / rect.height) * 600;
+
+            state.dragOffset.x = svgX - state.draggedVertex.x;
+            state.dragOffset.y = svgY - state.draggedVertex.y;
+
+            window.addEventListener('mousemove', drag);
+            window.addEventListener('touchmove', drag, { passive: false });
+            window.addEventListener('mouseup', endDrag);
+            window.addEventListener('touchend', endDrag);
+        }
+
+        function drag(e) {
+            if (!state.draggedVertex) return;
+            e.preventDefault();
+
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+            const rect = svg.getBoundingClientRect();
+            let svgX = ((clientX - rect.left) / rect.width) * 800;
+            let svgY = ((clientY - rect.top) / rect.height) * 600;
+
+            // 邊界防禦限制在網格之內
+            svgX = Math.max(50, Math.min(750, svgX - state.dragOffset.x));
+            svgY = Math.max(50, Math.min(550, svgY - state.dragOffset.y));
+
+            state.draggedVertex.x = svgX;
+            state.draggedVertex.y = svgY;
+
+            updateGraphics();
+        }
+
+        function endDrag() {
+            state.draggedVertex = null;
+            window.removeEventListener('mousemove', drag);
+            window.removeEventListener('touchmove', drag);
+            window.removeEventListener('mouseup', endDrag);
+            window.removeEventListener('touchend', endDrag);
+        }
+
+        const slideTx = document.getElementById('slide-tx');
+        const slideTy = document.getElementById('slide-ty');
+        const slideRot = document.getElementById('slide-rot');
+        const toggleFlip = document.getElementById('toggle-flip');
+
+        function updateSlideVals() {
+            document.getElementById('val-tx').textContent = `${slideTx.value}px`;
+            document.getElementById('val-ty').textContent = `${slideTy.value}px`;
+            document.getElementById('val-rot').textContent = `${slideRot.value}°`;
+
+            state.transformation.tx = parseInt(slideTx.value);
+            state.transformation.ty = parseInt(slideTy.value);
+            state.transformation.rotation = parseInt(slideRot.value);
+            state.transformation.flip = toggleFlip.checked;
+
+            updateGraphics();
+        }
+
+        function resetTransformation() {
+            slideTx.value = 100;
+            slideTy.value = -80;
+            slideRot.value = 120;
+            toggleFlip.checked = false;
+            updateSlideVals();
+        }
+
+        const QUIZ_QUESTIONS = [
+            {
+                id: 1,
+                // SSS
+                config: { condition: 'SSS', abc: [{x:240, y:120}, {x:140, y:300}, {x:340, y:340}], trans: {tx: 250, ty: 50, rotation: 80, flip: false} },
+                questionZh: "圖中兩個三角形的對應邊均加上了等量標記，請問它們是否全等？",
+                questionEn: "Identical ticks are placed on the corresponding sides of these triangles. Are they congruent?",
+                options: [
+                    { key: 'SSS', textZh: '全等 (SSS)', textEn: 'Congruent (SSS)', correct: true },
+                    { key: 'SAS', textZh: '全等 (SAS)', textEn: 'Congruent (SAS)', correct: false },
+                    { key: 'ASA', textZh: '全等 (ASA)', textEn: 'Congruent (ASA)', correct: false },
+                    { key: 'AAA', textZh: '不一定全等 (AAA 陷阱)', textEn: 'Not necessarily (AAA Trap)', correct: false }
+                ],
+                feedbackZh: "🎉 答對了！三邊對應相等是極之經典的 SSS 幾何判定路徑！",
+                feedbackEn: "🎉 Correct! Three corresponding sides are equal, which perfectly satisfies the SSS criterion."
+            },
+            {
+                id: 2,
+                // SSA (Trap)
+                config: { condition: 'SAS', abc: [{x:220, y:150}, {x:120, y:350}, {x:320, y:380}], trans: {tx: 280, ty: -30, rotation: -40, flip: true} },
+                overrideMarks: 'SSA', // 特殊覆蓋，製造不全等陷阱
+                questionZh: "【DSE 必防陷阱】圖中已知兩組對應邊相等，但已知的相等角『並非』夾角（即 SSA），它們是否必然全等？",
+                questionEn: "[DSE Classic Trap] Given two pairs of equal sides and an angle that is NOT the included angle (SSA). Are they necessarily congruent?",
+                options: [
+                    { key: 'SAS', textZh: '必然全等 (SAS)', textEn: 'Necessarily Congruent (SAS)', correct: false },
+                    { key: 'SSA', textZh: '必然全等 (SSA)', textEn: 'Necessarily Congruent (SSA)', correct: false },
+                    { key: 'NO', textZh: '不一定全等 (SSA 不是有效幾何路徑)', textEn: 'Not necessarily congruent (SSA is invalid)', correct: true }
+                ],
+                feedbackZh: "❌ 這是 DSE 考評局最常設下的陷阱！SSA (或 ASS) 無法確保唯一三角形形狀，有可能繪製出兩個不同的三角形，故不是有效的全等幾何理由。",
+                feedbackEn: "❌ Excellent! SSA (or ASS) is NOT a valid congruency condition because it cannot guarantee a unique triangle shape."
+            },
+            {
+                id: 3,
+                // RHS
+                config: { condition: 'RHS', abc: [{x:300, y:120}, {x:150, y:350}, {x:300, y:350}], trans: {tx: 260, ty: 10, rotation: 140, flip: false} },
+                questionZh: "圖中兩個三角形為直角三角形，斜邊與一條直角邊對應相等。它們全等嗎？",
+                questionEn: "Both triangles are right-angled. Their hypotenuses and one pair of adjacent sides are equal. Are they congruent?",
+                options: [
+                    { key: 'RHS', textZh: '全等 (RHS)', textEn: 'Congruent (RHS)', correct: true },
+                    { key: 'SAS', textZh: '全等 (SAS)', textEn: 'Congruent (SAS)', correct: false },
+                    { key: 'AAS', textZh: '全等 (AAS)', textEn: 'Congruent (AAS)', correct: false },
+                    { key: 'NO', textZh: '不全等', textEn: 'Not congruent', correct: false }
+                ],
+                feedbackZh: "🎉 非常棒！直角（R）、斜邊相等（H）與任一直角邊相等（S）構成了 RHS 判定！這在 DSE 高中幾何證明中老是常出現。",
+                feedbackEn: "🎉 Correct! A right angle (R), equal hypotenuses (H), and one pair of matching sides (S) satisfy RHS."
+            }
+        ];
+
+        let currentQuizIdx = 0;
+        let score = 0;
+        let quizAnswered = false;
+
+        function loadQuizQuestion() {
+            quizAnswered = false;
+            const q = QUIZ_QUESTIONS[currentQuizIdx];
+            const isZh = currentLang === 'zh';
+
+            // 更新題目 UI
+            document.getElementById('quiz-question-no').textContent = isZh ? `挑戰題 ${currentQuizIdx + 1} / ${QUIZ_QUESTIONS.length}` : `Question ${currentQuizIdx + 1} of ${QUIZ_QUESTIONS.length}`;
+            document.getElementById('quiz-question-text').textContent = isZh ? q.questionZh : q.questionEn;
+            document.getElementById('quiz-feedback').classList.add('hidden');
+
+            // 強制同步畫布圖形
+            state.condition = q.config.condition;
+            state.abc = JSON.parse(JSON.stringify(q.config.abc));
+            state.transformation = JSON.parse(JSON.stringify(q.config.trans));
+
+            // 如果是特殊 SSA 陷阱題，臨時覆蓋渲染
+            if (q.overrideMarks === 'SSA') {
+                // 將渲染邏輯切換成 SSA 標記，直接寫在渲染函數裡
+                setTimeout(() => {
+                    // 覆蓋
+                    const marksABC = document.getElementById('marks-abc-angles');
+                    const marksDEF = document.getElementById('marks-def-angles');
+                    marksABC.innerHTML = ''; marksDEF.innerHTML = '';
+                    
+                    // 標記非夾角 ∠B (但相等邊為 AB 和 AC)
+                    drawAngleArc(marksABC, state.abc[1], state.abc[0], state.abc[2], '#a855f7', false);
+                    drawAngleArc(marksDEF, computeDEF()[1], computeDEF()[0], computeDEF()[2], '#a855f7', false);
+
+                    // 重新渲染邊
+                    const sideABC = document.getElementById('marks-abc-sides');
+                    const sideDEF = document.getElementById('marks-def-sides');
+                    sideABC.innerHTML = ''; sideDEF.innerHTML = '';
+                    // 標記 AB 邊與 AC 邊
+                    drawSideTicks(sideABC, state.abc[0], state.abc[1], 1, '#eab308');
+                    drawSideTicks(sideABC, state.abc[0], state.abc[2], 2, '#ec4899');
+                    drawSideTicks(sideDEF, computeDEF()[0], computeDEF()[1], 1, '#eab308');
+                    drawSideTicks(sideDEF, computeDEF()[0], computeDEF()[2], 2, '#ec4899');
+                }, 50);
+            } else {
+                updateGraphics();
+            }
+
+            // 渲染選項
+            const optContainer = document.getElementById('quiz-options');
+            optContainer.innerHTML = '';
+            q.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left bg-slate-850 hover:bg-slate-800 border border-slate-800 p-3.5 rounded-xl text-xs font-semibold text-slate-200 transition duration-150 flex justify-between items-center";
+                btn.innerHTML = `
+                    <span>${isZh ? opt.textZh : opt.textEn}</span>
+                    <i class="fa-regular fa-circle text-slate-500"></i>
+                `;
+                btn.onclick = () => submitAnswer(idx);
+                optContainer.appendChild(btn);
+            });
+        }
+
+        function submitAnswer(optIdx) {
+            if (quizAnswered) return;
+            quizAnswered = true;
+
+            const q = QUIZ_QUESTIONS[currentQuizIdx];
+            const opt = q.options[optIdx];
+            const isZh = currentLang === 'zh';
+
+            const feedback = document.getElementById('quiz-feedback');
+            feedback.classList.remove('hidden');
+
+            const optionsBtns = document.getElementById('quiz-options').children;
+
+            if (opt.correct) {
+                score++;
+                feedback.className = "rounded-xl p-4 border bg-emerald-500/10 border-emerald-500/30 text-emerald-300 text-xs leading-relaxed";
+                feedback.textContent = isZh ? q.feedbackZh : q.feedbackEn;
+                // 更新按鈕樣式
+                optionsBtns[optIdx].className = "w-full text-left bg-emerald-500/10 border border-emerald-500 p-3.5 rounded-xl text-xs font-bold text-emerald-300 flex justify-between items-center";
+                optionsBtns[optIdx].querySelector('i').className = "fa-solid fa-circle-check text-emerald-400";
+            } else {
+                feedback.className = "rounded-xl p-4 border bg-rose-500/10 border-rose-500/30 text-rose-300 text-xs leading-relaxed";
+                feedback.textContent = isZh ? q.feedbackZh : q.feedbackEn;
+                // 更新按鈕樣式
+                optionsBtns[optIdx].className = "w-full text-left bg-rose-500/10 border border-rose-500 p-3.5 rounded-xl text-xs font-bold text-rose-300 flex justify-between items-center";
+                optionsBtns[optIdx].querySelector('i').className = "fa-solid fa-circle-xmark text-rose-400";
+                
+                // 同時高亮顯示正確答案
+                q.options.forEach((o, i) => {
+                    if (o.correct) {
+                        optionsBtns[i].className = "w-full text-left bg-emerald-500/10 border border-emerald-500 p-3.5 rounded-xl text-xs font-bold text-emerald-300 flex justify-between items-center";
+                        optionsBtns[i].querySelector('i').className = "fa-solid fa-circle-check text-emerald-400";
+                    }
+                });
+            }
+
+            document.getElementById('quiz-score').textContent = `Score: ${score} / ${currentQuizIdx + 1}`;
+        }
+
+        function nextQuestion() {
+            if (!quizAnswered) {
+                showToast(currentLang === 'zh' ? '請先選擇一個答案！' : 'Please select an answer first!');
+                return;
+            }
+            currentQuizIdx = (currentQuizIdx + 1) % QUIZ_QUESTIONS.length;
+            loadQuizQuestion();
+        }
+
+        document.getElementById('toggle-lengths').addEventListener('change', (e) => {
+            state.showLengths = e.target.checked;
+            updateGraphics();
+        });
+
+        document.getElementById('toggle-angles').addEventListener('change', (e) => {
+            state.showAngles = e.target.checked;
+            updateGraphics();
+        });
+
+        document.getElementById('toggle-marks').addEventListener('change', (e) => {
+            state.showMarks = e.target.checked;
+            updateGraphics();
+        });
+
+        // 幾何變換滑桿連動
+        slideTx.addEventListener('input', updateSlideVals);
+        slideTy.addEventListener('input', updateSlideVals);
+        slideRot.addEventListener('input', updateSlideVals);
+        toggleFlip.addEventListener('change', updateSlideVals);
+
+        function setCondition(cond) {
+            if (state.mode === 'quiz') return; // 測驗模式下鎖定
+            state.condition = cond;
+            
+            // 重置一些幾何點的相對位置，以便滿足某些特殊全等條件的展示 (例如 RHS)
+            if (cond === 'RHS') {
+                state.abc = [
+                    { id: 'A', x: 280, y: 150 },
+                    { id: 'B', x: 150, y: 350 },
+                    { id: 'C', x: 280, y: 350 } // 強制讓 ∠C 成為直角 90°
+                ];
+            } else {
+                state.abc = [
+                    { id: 'A', x: 200, y: 150 },
+                    { id: 'B', x: 120, y: 350 },
+                    { id: 'C', x: 320, y: 380 }
+                ];
+            }
+
+            // 高亮選中按鈕樣式切換
+            document.querySelectorAll('.cond-btn').forEach(btn => {
+                if (btn.textContent === cond) {
+                    btn.className = "cond-btn py-2 text-xs font-bold rounded-lg border text-center transition duration-200 bg-indigo-600/20 border-indigo-500 text-indigo-400";
+                } else {
+                    btn.className = "cond-btn py-2 text-xs font-bold rounded-lg border text-center transition duration-200 bg-slate-850 border-slate-800 text-slate-400 hover:text-white";
+                }
+            });
+
+            updateGraphics();
+        }
+
+        // 模式切換
+        document.getElementById('tab-sandbox').addEventListener('click', () => {
+            switchMode('sandbox');
+        });
+        document.getElementById('tab-quiz').addEventListener('click', () => {
+            switchMode('quiz');
+        });
+
+        function switchMode(mode) {
+            state.mode = mode;
+            const tabSandbox = document.getElementById('tab-sandbox');
+            const tabQuiz = document.getElementById('tab-quiz');
+            const panelSandbox = document.getElementById('panel-sandbox');
+            const panelQuiz = document.getElementById('panel-quiz');
+
+            if (mode === 'sandbox') {
+                tabSandbox.className = "px-4 py-1.5 rounded-lg text-sm font-medium transition duration-200 bg-indigo-600 text-white shadow-md shadow-indigo-600/10 flex items-center gap-2";
+                tabQuiz.className = "px-4 py-1.5 rounded-lg text-sm font-medium transition duration-200 text-slate-400 hover:text-white flex items-center gap-2";
+                panelSandbox.classList.remove('hidden');
+                panelQuiz.classList.add('hidden');
+                resetTransformation();
+                setCondition('SSS');
+            } else {
+                tabQuiz.className = "px-4 py-1.5 rounded-lg text-sm font-medium transition duration-200 bg-indigo-600 text-white shadow-md shadow-indigo-600/10 flex items-center gap-2";
+                tabSandbox.className = "px-4 py-1.5 rounded-lg text-sm font-medium transition duration-200 text-slate-400 hover:text-white flex items-center gap-2";
+                panelSandbox.classList.add('hidden');
+                panelQuiz.classList.remove('hidden');
+                currentQuizIdx = 0;
+                score = 0;
+                loadQuizQuestion();
+            }
+        }
+
+        // 語言切換邏輯
+        document.getElementById('btn-lang').addEventListener('click', () => {
+            currentLang = currentLang === 'zh' ? 'en' : 'zh';
+            document.getElementById('lang-text').textContent = currentLang === 'zh' ? 'English' : '繁體中文';
+
+            // 翻譯頁面所有有標記的 DOM 元素
+            document.querySelectorAll('[data-zh]').forEach(el => {
+                el.textContent = currentLang === 'zh' ? el.getAttribute('data-zh') : el.getAttribute('data-en');
+            });
+
+            if (state.mode === 'quiz') {
+                loadQuizQuestion();
+            } else {
+                generateDSEProof();
+            }
+        });
+
+        // 吐司通知
+        function showToast(text) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-text').textContent = text;
+            toast.className = "fixed bottom-6 right-6 z-50 transform translate-y-0 opacity-100 transition-all duration-300 bg-slate-900 border border-slate-800 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 max-w-sm pointer-events-none";
+            setTimeout(() => {
+                toast.className = "fixed bottom-6 right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 border border-slate-800 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 max-w-sm pointer-events-none";
+            }, 3000);
+        }
+
+        window.onload = function () {
+            resetTransformation();
+            updateGraphics();
+        }
+    </script>
+</body>
+</html>
